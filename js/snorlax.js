@@ -16,24 +16,27 @@ const petStyles = `
         position: absolute;
         top: 0;
         left: 0;
-        transition: transform 0.5s ease-in-out;
-        transform: rotateY(0deg);
-        transform-style: preserve-3d;
+        will-change: transform;
         pointer-events: auto; /* Catch clicks on sprite */
         cursor: pointer;
         filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.5));
     }
 
-    .sprite.flipped {
-        transform: rotateY(180deg);
+    .sprite .sprite-inner {
+        width: 100%;
+        height: 100%;
+        transition: transform 0.3s ease-in-out;
+        transform: rotateY(0deg);
+        transform-style: preserve-3d;
     }
 
-    body:not(.active) #pet-stage {
-        display: none;
+    .sprite.flipped .sprite-inner {
+        transform: rotateY(180deg);
     }
 
     .speech-bubble {
         position: absolute;
+        will-change: transform;
         width: 200px;
         background: #ffffffe6;
         border: 2px solid #333;
@@ -93,21 +96,26 @@ styleSheet.type = "text/css";
 styleSheet.innerText = petStyles;
 document.head.appendChild(styleSheet);
 
-// insertar HTML
-const stage = document.createElement("div");
-stage.className = "stage";
-stage.id = "pet-stage";
-document.body.appendChild(stage);
+// insertar HTML (compartido si ya existe)
+let stage = document.getElementById("pet-stage");
+if (!stage) {
+    stage = document.createElement("div");
+    stage.className = "stage";
+    stage.id = "pet-stage";
+    document.body.appendChild(stage);
+}
 
 const snorlax = document.createElement("div");
 snorlax.id = "snorlax";
 snorlax.className = "sprite";
-snorlax.style.width = "150px"; // fix
-snorlax.style.height = "150px";
+snorlax.style.width = "110px";
+snorlax.style.height = "100px";
 snorlax.style.userSelect = "none";
 snorlax.style.webkitUserSelect = "none";
 snorlax.style.webkitUserDrag = "none";
 
+const snorlaxInner = document.createElement("div");
+snorlaxInner.className = "sprite-inner";
 const snorlaxImg = document.createElement("img");
 snorlaxImg.src = "https://img.pokemondb.net/sprites/black-white/anim/normal/snorlax.gif";
 snorlaxImg.id = "snorlax-img";
@@ -115,13 +123,14 @@ snorlaxImg.style.width = "100%";
 snorlaxImg.style.height = "100%";
 snorlaxImg.style.pointerEvents = "none";
 snorlaxImg.draggable = false;
-snorlax.appendChild(snorlaxImg);
+snorlaxInner.appendChild(snorlaxImg);
+snorlax.appendChild(snorlaxInner);
 
 stage.appendChild(snorlax);
 
 const bubble = document.createElement("div");
 bubble.className = "speech-bubble";
-bubble.id = "pet-bubble";
+bubble.id = "snorlax-bubble";
 stage.appendChild(bubble); // globo de texto en el stage
 
 const spriteWidth = 100;
@@ -176,6 +185,7 @@ let state = "WANDERING"; //
 let sitCooldown = 0; // evitar quese vuelta a sentar
 let sitTimer = 0; // tiempo en el que se sienta
 let currentWindowElement = null; // The window we are sitting on
+let windowOffsetX = 0; // Relative horizontal offset on window
 
 const phrases = [
     "yo lloro oyendo el padre nuestro y que",
@@ -258,7 +268,7 @@ function getActiveWindowTarget() {
     const win = windows[Math.floor(Math.random() * windows.length)];
     const tb = win.querySelector('.title-bar');
     const rect = tb.getBoundingClientRect();
-    const sitSpriteHeight = 160;
+    const sitSpriteHeight = 100;
     const padding = 20;
     const minX = Math.max(0, rect.left + padding);
     const maxX = Math.max(minX, rect.right - spriteWidth - padding);
@@ -336,10 +346,18 @@ function gameLoop() {
         if (jumpProgress >= 1) {
             state = "ON_WINDOW";
             currentWindowElement = jumpTarget.element;
-            x = jumpTargetX;
-            y = jumpTargetY;
-            snorlax.style.width = "160px";
-            snorlax.style.height = "160px";
+            const tb = currentWindowElement ? currentWindowElement.querySelector(".title-bar") : null;
+            const curTbRect = tb ? tb.getBoundingClientRect() : null;
+            if (curTbRect) {
+                windowOffsetX = Math.max(10, Math.min(curTbRect.width - spriteWidth - 10, jumpTargetX - curTbRect.left));
+                x = curTbRect.left + windowOffsetX;
+                y = curTbRect.bottom - 100;
+            } else {
+                x = jumpTargetX;
+                y = jumpTargetY;
+            }
+            snorlax.style.width = "110px";
+            snorlax.style.height = "100px";
 
             // Hablar al sentarse en la ventana
             if (Math.random() < 0.35) {
@@ -360,36 +378,43 @@ function gameLoop() {
     } else if (state === "ON_WINDOW") {
         sitTimer--;
 
-        if (!currentWindowElement || currentWindowElement.style.display === 'none') {
-            sitTimer = 0;
+        // Comprobar si la ventana sigue existiendo y visible
+        if (!currentWindowElement || !document.body.contains(currentWindowElement) || currentWindowElement.style.display === 'none') {
+            state = "FALLING";
+            fallVy = 1;
+            currentWindowElement = null;
         } else {
             const titleBar = currentWindowElement.querySelector('.title-bar');
             if (titleBar) {
                 const titleRect = titleBar.getBoundingClientRect();
-                const sitSpriteHeight = 160;
-                y = titleRect.bottom - sitSpriteHeight;
+                const sitSpriteHeight = 100;
+                const maxOffset = Math.max(0, titleRect.width - spriteWidth);
 
-                const centerX = x + (spriteWidth / 2);
-                if (centerX < titleRect.left) x = titleRect.left - (spriteWidth / 2);
-                if (centerX > titleRect.right) x = titleRect.right - (spriteWidth / 2);
+                wanderTimer--;
+                if (wanderTimer <= 0) {
+                    pickNewWanderDirection();
+                }
+                dirX = wanderDir.x;
+                windowOffsetX += dirX * wanderspeed;
+                if (windowOffsetX < 0) windowOffsetX = 0;
+                if (windowOffsetX > maxOffset) windowOffsetX = maxOffset;
+                if (dirX !== 0) updateFacing(dirX);
+
+                // Anclaje directo al movimiento de la ventana
+                x = titleRect.left + windowOffsetX;
+                y = titleRect.bottom - sitSpriteHeight;
+            } else {
+                state = "FALLING";
+                fallVy = 1;
+                currentWindowElement = null;
             }
         }
 
-        if (sitTimer <= 0) {
+        if (sitTimer <= 0 && state === "ON_WINDOW") {
             // Se tira de la ventana de vuelta al suelo con gravedad
             state = "FALLING";
             fallVy = 1;
             currentWindowElement = null;
-            snorlax.style.width = "110px";
-            snorlax.style.height = "100px";
-        } else {
-            wanderTimer--;
-            if (wanderTimer <= 0) {
-                pickNewWanderDirection();
-            }
-            dirX = wanderDir.x;
-            x += dirX * wanderspeed;
-            if (dirX !== 0) updateFacing(dirX);
         }
     } else if (state === "FALLING") {
         fallVy += 0.6; // gravedad
@@ -435,8 +460,7 @@ function gameLoop() {
         }
     }
 
-    snorlax.style.left = x + "px";
-    snorlax.style.top = y + "px";
+    snorlax.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
 
     // Posicionar globo de texto dinámicamente
     if (bubble.style.opacity == 1) {
@@ -466,8 +490,7 @@ function gameLoop() {
         if (tailPos > bubbleWidth - 20) tailPos = bubbleWidth - 20;
 
         bubble.style.setProperty('--tail-pos', tailPos + 'px');
-        bubble.style.left = bX + "px";
-        bubble.style.top = bY + "px";
+        bubble.style.transform = `translate3d(${Math.round(bX)}px, ${Math.round(bY)}px, 0)`;
     }
 
     requestAnimationFrame(gameLoop);

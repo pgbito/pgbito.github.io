@@ -8,47 +8,70 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0" />
   <title>pgbito webpage</title>
-  <!-- precarga bak.jpg apenas arranca, para que esté lista cuando haga fade-in -->
+  <!-- Expressive & Dithered fonts: Space Grotesk & IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+    rel="stylesheet" />
+  <!-- precarga bak.jpg apenas arranca -->
   <link rel="preload" as="image"
-    href="https://raw.githubusercontent.com/pgbito/pgbito.github.io/refs/heads/main/js/login.png" />
+    href="https://raw.githubusercontent.com/pgbito/pgbito.github.io/refs/heads/main/js/bak.jpg" />
   <link rel="stylesheet" href="https://unpkg.com/7.css@0.21.1/dist/7.css" />
   <!--<link rel="stylesheet" href="/js/win7.css" />-->
   <script type="module" src="/js/windower.js"></script>
+  <script type="module" src="/js/filesystem.js"></script>
+  <script type="module" src="/js/photo-viewer.js"></script>
+  <script type="module" src="/js/notepad-window.js"></script>
+  <script type="module" src="/js/explorer-window.js"></script>
   <script type="module" src="/js/chart-generator.js"></script>
   <script type="module" src="/js/chart-window.js"></script>
   <script type="module" src="/js/lastfm-window.js"></script>
-  <script type="module" src="/js/paint-window.js"></script>
   <script type="module" src="/js/wmp-window.js"></script>
   <script type="module" src="/js/main.js"></script>
   <script type="module" src="/js/snorlax.js"></script>
   <script type="module" src="/js/pet.js"></script>
 
   <style>
-    body {
-      position: absolute;
-      margin: 0;
-      padding: 0;
-      top: 0;
-      left: 0;
+    /* === Shared Utilities & Base Window Styles === */
+    .lastfm-status-text,
+    .lastfm-card-artist,
+    .lastfm-scrob-title,
+    .lastfm-scrob-meta,
+    .scrobble-icon-artist {
+      white-space: nowrap;
       overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lastfm-scrobbler-app,
+    .w7-explorer-app,
+    .w7-photo-viewer,
+    .w7-notepad-app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .lastfm-menu-item,
+    .w7-photo-menu-item,
+    .w7-notepad-menu-item {
+      cursor: pointer;
       user-select: none;
+      border: 1px solid transparent;
+      border-radius: 3px;
     }
 
-    .unselectable {
+    .w7-explorer-status,
+    .w7-notepad-status {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      box-sizing: border-box;
       user-select: none;
-      -moz-user-select: none;
-      -khtml-user-select: none;
-      -webkit-user-select: none;
-      -o-user-select: none;
-    }
-
-    .draggable {
-      position: absolute;
-    }
-
-    .winwin {
-      width: 550px;
-      max-width: 550px;
     }
 
     body {
@@ -57,7 +80,7 @@
       padding: 0;
       top: 0;
       left: 0;
-      background-image: url("https://raw.githubusercontent.com/pgbito/pgbito.github.io/refs/heads/main/js/login.png");
+      background-image: url("https://raw.githubusercontent.com/pgbito/pgbito.github.io/refs/heads/main/js/bak.jpg");
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
@@ -67,8 +90,6 @@
 
     .unselectable {
       user-select: none;
-      -moz-user-select: none;
-      -khtml-user-select: none;
       -webkit-user-select: none;
       -o-user-select: none;
     }
@@ -85,50 +106,69 @@
     /* === sobre mí window === */
     .about-content {
       flex-direction: column;
-      padding: 6px 12px;
-      max-width: 310px;
+      padding: 6px 14px;
+      max-width: 320px;
     }
 
     .about-title {
-      color: #29c9e0;
-      font-family: "Comic Sans MS", sans-serif;
-      font-size: 3em;
-      margin: 0 0 10px 0;
-      text-shadow: 0 0 10px rgba(41, 201, 224, 0.45);
-      letter-spacing: 0.5px;
+      font-family: 'Space Grotesk', -apple-system, sans-serif;
+      font-size: 2.3em;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      background: linear-gradient(135deg, #2563eb 0%, #db2777 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.5px;
     }
 
     .about-content p {
-      font-size: 1.5em;
-      line-height: 1.65;
-      margin: 0 0 12px 0;
-      color: #1a1a1a;
+      font-size: 1.25em;
+      line-height: 1.6;
+      margin: 0 0 10px 0;
+      color: #1f2937;
     }
 
     .about-tags {
       display: flex;
       flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 4px;
+      gap: 6px;
+      margin-top: 6px;
       margin-bottom: 12px;
     }
 
     .about-tag {
-      background: rgba(41, 201, 224, 0.12);
-      border: 1px solid rgba(41, 201, 224, 0.45);
-      border-radius: 20px;
-      padding: 3px 10px;
-      font-size: 0.78em;
-      color: #0097a7;
+      background-color: rgba(37, 99, 235, 0.08);
+      background-image: radial-gradient(rgba(37, 99, 235, 0.28) 1px, transparent 0);
+      background-size: 3px 3px;
+      border: 1px solid rgba(37, 99, 235, 0.35);
+      border-radius: 4px;
+      padding: 3px 9px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82em;
+      font-weight: 600;
+      color: #1d4ed8;
       cursor: default;
+      transition: all 0.15s ease;
+    }
+
+    .about-tag:hover {
+      background-color: rgba(219, 39, 119, 0.12);
+      border-color: #db2777;
+      color: #be185d;
+      transform: translateY(-1px);
     }
 
     .about-more-btn {
       margin-top: 4px;
       width: 100%;
-      font-size: 0.95em;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 0.9em;
       cursor: pointer;
       letter-spacing: 0.3px;
+      border-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      transition: all 0.15s ease;
     }
 
     /* === links & música window === */
@@ -267,32 +307,26 @@
       color: #555;
       text-align: center;
       margin-top: 3px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       width: 100%;
     }
 
     .scrobble-badge {
-      font-size: 0.65em;
-      background: #29c9e0;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.68em;
+      background: #db2777;
       color: white;
-      border-radius: 10px;
-      padding: 2px 7px;
+      border-radius: 4px;
+      padding: 2px 6px;
       margin-top: 4px;
+      box-shadow: 0 0 6px rgba(219, 39, 119, 0.4);
+      font-weight: 600;
     }
 
     /* === Last.fm Scrobbler Desktop Window Styling === */
     .lastfm-scrobbler-app {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      height: 100%;
       font-family: 'Segoe UI', Tahoma, Helvetica, sans-serif;
       background: #f0f0f0;
       color: #222;
-      overflow: hidden;
-      box-sizing: border-box;
     }
 
     /* Top Classic Menu Bar */
@@ -333,11 +367,13 @@
     .lastfm-sidebar {
       width: 105px;
       min-width: 105px;
-      background: #2b2b2b;
+      background-color: #202026;
+      background-image: radial-gradient(rgba(219, 39, 119, 0.22) 1px, transparent 0);
+      background-size: 3px 3px;
       display: flex;
       flex-direction: column;
       user-select: none;
-      border-right: 1px solid #1a1a1a;
+      border-right: 1px solid #141418;
       flex-shrink: 0;
     }
 
@@ -348,20 +384,22 @@
       justify-content: center;
       padding: 14px 6px;
       cursor: pointer;
-      color: #888;
+      color: #9ca3af;
       border-left: 3px solid transparent;
       transition: background 0.15s, color 0.15s;
+      font-family: 'IBM Plex Mono', monospace;
     }
 
     .lastfm-tab-btn:hover {
-      background: rgba(255, 255, 255, 0.06);
-      color: #eee;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
     }
 
     .lastfm-tab-btn.active {
-      background: #383838;
+      background: #2a2a35;
       color: #ffffff;
-      border-left: 3px solid #d51007; /* Last.fm red accent */
+      border-left: 3px solid #db2777; /* Expressive magenta */
+      box-shadow: inset 0 0 12px rgba(219, 39, 119, 0.25);
     }
 
     .lastfm-tab-icon {
@@ -372,9 +410,9 @@
     }
 
     .lastfm-tab-label {
-      font-size: 11.5px;
-      font-weight: 500;
-      letter-spacing: 0.2px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
     }
 
     /* Sidebar Footer */
@@ -384,10 +422,11 @@
       align-items: center;
       gap: 6px;
       padding: 8px 6px;
-      background: #222;
-      border-top: 1px solid #333;
-      font-size: 10.5px;
-      color: #aaa;
+      background: #15151a;
+      border-top: 1px solid #282834;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: #94a3b8;
     }
 
     .lastfm-gear-icon {
@@ -398,33 +437,32 @@
     }
 
     .lastfm-gear-icon:hover {
-      color: #fff;
+      color: #db2777;
     }
 
     .lastfm-status-text {
       display: flex;
       align-items: center;
       gap: 5px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      color: #ccc;
+      color: #cbd5e1;
     }
 
     .lastfm-online-dot {
       width: 7px;
       height: 7px;
-      background: #10b981;
+      background: #db2777;
       border-radius: 50%;
       display: inline-block;
       flex-shrink: 0;
-      box-shadow: 0 0 5px rgba(16, 185, 129, 0.7);
+      box-shadow: 0 0 6px #db2777;
     }
 
     /* Main Right Content */
     .lastfm-main-content {
       flex: 1;
-      background: #f5f5f5;
+      background-color: #f8fafc;
+      background-image: radial-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 0);
+      background-size: 4px 4px;
       overflow-y: auto;
       padding: 14px 18px;
       box-sizing: border-box;
@@ -459,7 +497,7 @@
       border: 1px solid #bfbfbf;
       padding: 3px;
       background: #fff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
       flex-shrink: 0;
     }
 
@@ -477,15 +515,18 @@
 
     .lastfm-username {
       margin: 0;
-      font-size: 21px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 23px;
       font-weight: 700;
-      color: #111;
+      color: #111827;
       line-height: 1.1;
+      letter-spacing: -0.3px;
     }
 
     .lastfm-user-sub {
-      font-size: 12.5px;
-      color: #666;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11.5px;
+      color: #64748b;
       margin: 2px 0 10px 0;
     }
 
@@ -494,29 +535,33 @@
     }
 
     .lastfm-stat-value {
-      font-size: 15px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 16px;
       font-weight: 700;
-      color: #111;
+      color: #2563eb;
       line-height: 1.1;
     }
 
     .lastfm-stat-label {
-      font-size: 11.5px;
-      color: #666;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: #64748b;
     }
 
     /* Speech Bubble Callout */
     .lastfm-speech-bubble {
       position: relative;
-      background: #fff;
-      border: 1px solid #d4d4d4;
+      background-color: #ffffff;
+      background-image: radial-gradient(rgba(37, 99, 235, 0.08) 1px, transparent 0);
+      background-size: 3px 3px;
+      border: 1px solid #bfdbfe;
       border-radius: 6px;
       padding: 9px 13px;
       font-size: 12.5px;
-      color: #222;
+      color: #1e293b;
       line-height: 1.4;
       margin: 10px 0 14px 0;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      box-shadow: 0 2px 5px rgba(37, 99, 235, 0.06);
     }
 
     .lastfm-bubble-arrow {
@@ -526,8 +571,8 @@
       width: 10px;
       height: 10px;
       background: #fff;
-      border-left: 1px solid #d4d4d4;
-      border-top: 1px solid #d4d4d4;
+      border-left: 1px solid #bfdbfe;
+      border-top: 1px solid #bfdbfe;
       transform: rotate(45deg);
     }
 
@@ -536,15 +581,17 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid #e2e8f0;
       padding-bottom: 6px;
       margin-bottom: 10px;
     }
 
     .lastfm-section-title {
-      font-size: 14.5px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
       font-weight: 700;
-      color: #2c3e50;
+      color: #111827;
+      letter-spacing: -0.2px;
     }
 
     .lastfm-select {
@@ -635,21 +682,27 @@
     }
 
     .lastfm-card-artist {
+      font-family: 'Space Grotesk', sans-serif;
       color: #ffffff;
       font-weight: 700;
-      font-size: 13px;
+      font-size: 13.5px;
       line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
       text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
     }
 
     .lastfm-card-plays {
-      color: #d1d5db;
-      font-size: 11px;
-      margin-top: 2px;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      font-family: 'IBM Plex Mono', monospace;
+      color: #ffffff;
+      background: rgba(219, 39, 119, 0.92);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+      font-weight: 600;
+      display: inline-block;
+      width: fit-content;
+      margin-top: 3px;
+      letter-spacing: 0.2px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     }
 
     .lastfm-grid-footer {
@@ -693,17 +746,22 @@
       border: 1px solid #e2e8f0;
       border-radius: 4px;
       cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
     }
 
     .lastfm-scrob-row:hover {
-      background: #f0f7ff;
-      border-color: #70c0e7;
+      background-color: #f8fafc;
+      background-image: radial-gradient(rgba(37, 99, 235, 0.1) 1px, transparent 0);
+      background-size: 3px 3px;
+      border-color: #2563eb;
+      transform: translateX(2px);
     }
 
     .lastfm-scrob-row.now-playing {
-      background: #f0fdf4;
-      border-color: #86efac;
+      background-color: #fff1f2;
+      background-image: radial-gradient(rgba(219, 39, 119, 0.12) 1px, transparent 0);
+      background-size: 3px 3px;
+      border-color: #f43f5e;
     }
 
     .lastfm-scrob-cover {
@@ -737,26 +795,22 @@
     }
 
     .lastfm-scrob-title {
-      font-size: 12.5px;
+      font-size: 13px;
       font-weight: 700;
-      color: #111;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: #111827;
     }
 
     .lastfm-scrob-meta {
+      font-family: 'IBM Plex Mono', monospace;
       font-size: 11px;
-      color: #555;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      color: #64748b;
       margin-top: 2px;
     }
 
     .lastfm-scrob-time {
-      font-size: 11px;
-      color: #888;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      color: #94a3b8;
       flex-shrink: 0;
     }
 
@@ -764,12 +818,16 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: #10b981;
+      background: #db2777;
       color: #fff;
-      font-size: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9.5px;
       font-weight: 700;
-      padding: 2px 6px;
-      border-radius: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      box-shadow: 0 0 8px rgba(219, 39, 119, 0.45);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
     }
 
     .lastfm-pulse-dot {
@@ -820,351 +878,6 @@
     .lastfm-btn-small:hover {
       background: #f0f0f0;
       border-color: #999;
-    }
-
-    /* === Windows 7 MS Paint Window Styling === */
-    .w7-paint-app {
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      max-width: 100%;
-      min-width: 0;
-      height: 100%;
-      background: #f0f0f0;
-      font-family: 'Segoe UI', Tahoma, Helvetica, sans-serif;
-      font-size: 11px;
-      color: #1e1e1e;
-      overflow: hidden;
-      user-select: none;
-      box-sizing: border-box;
-    }
-
-    .w7-paint-body {
-      padding: 0 !important;
-      margin: 0 !important;
-      border: none !important;
-      box-shadow: none !important;
-      background: transparent !important;
-      width: 100% !important;
-      max-width: 100% !important;
-      min-width: 0 !important;
-      overflow: hidden !important;
-      align-items: stretch !important;
-      max-height: none !important;
-      gap: 0 !important;
-    }
-
-    /* Top Tabs Row */
-    .w7-paint-tabs-row {
-      display: flex;
-      align-items: flex-end;
-      background: #e0e5eb;
-      border-bottom: 1px solid #abadb3;
-      padding: 1px 4px 0 4px;
-      gap: 3px;
-      height: 20px;
-      box-sizing: border-box;
-      flex-shrink: 0;
-    }
-
-    .w7-paint-file-btn {
-      background: linear-gradient(to bottom, #1f6fd8, #1355a8);
-      color: #ffffff;
-      padding: 1px 6px;
-      border-radius: 2px 2px 0 0;
-      font-weight: bold;
-      cursor: pointer;
-      border: 1px solid #0f4488;
-      border-bottom: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 18px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
-    }
-
-    .w7-paint-file-btn:hover {
-      background: linear-gradient(to bottom, #2b7ee8, #1765c8);
-    }
-
-    .w7-paint-tab {
-      padding: 1px 8px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-bottom: none;
-      border-radius: 2px 2px 0 0;
-      color: #333;
-      font-size: 10.5px;
-      height: 18px;
-      display: flex;
-      align-items: center;
-    }
-
-    .w7-paint-tab.active {
-      background: #f5f6f7;
-      border-color: #abadb3;
-      border-bottom: 1px solid #f5f6f7;
-      margin-bottom: -1px;
-      font-weight: 600;
-      color: #111;
-      z-index: 2;
-    }
-
-    .w7-paint-tab:hover:not(.active) {
-      background: rgba(255, 255, 255, 0.45);
-    }
-
-    /* Ribbon Body */
-    .w7-paint-ribbon-body {
-      background: linear-gradient(to bottom, #f5f6f7 0%, #e5e8eb 100%);
-      border-bottom: 1px solid #abadb3;
-      display: flex;
-      padding: 2px 4px;
-      gap: 2px;
-      height: 72px;
-      box-sizing: border-box;
-      flex-shrink: 0;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-      overflow-x: auto;
-      overflow-y: hidden;
-    }
-
-    .w7-paint-group {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-right: 1px solid #dcdcdc;
-      padding: 0 4px;
-      margin-right: 1px;
-      flex-shrink: 0;
-    }
-
-    .w7-paint-group-content {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex: 1;
-    }
-
-    .w7-paint-group-label {
-      text-align: center;
-      font-size: 9px;
-      color: #777;
-      margin-top: 1px;
-      user-select: none;
-    }
-
-    .w7-paint-big-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 2px 4px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-radius: 2px;
-      font-size: 9.5px;
-      gap: 1px;
-      height: 48px;
-      box-sizing: border-box;
-    }
-
-    .w7-paint-big-btn:hover,
-    .w7-paint-small-btn:hover,
-    .w7-paint-tool-btn:hover,
-    .w7-paint-shape-btn:hover {
-      background: #e5f1fb;
-      border-color: #70c0e7;
-    }
-
-    .w7-paint-small-col {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      justify-content: center;
-    }
-
-    .w7-paint-small-btn {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 4px;
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-radius: 2px;
-      font-size: 10px;
-    }
-
-    .w7-paint-tools-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 20px);
-      grid-template-rows: repeat(2, 20px);
-      gap: 2px;
-      align-content: center;
-    }
-
-    .w7-paint-tool-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      border: 1px solid transparent;
-      border-radius: 2px;
-      font-size: 11px;
-    }
-
-    .w7-paint-shapes-palette {
-      display: grid;
-      grid-template-columns: repeat(6, 17px);
-      grid-template-rows: repeat(2, 17px);
-      gap: 2px;
-      background: #fff;
-      border: 1px solid #abadb3;
-      padding: 3px;
-      border-radius: 2px;
-    }
-
-    .w7-paint-shape-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      font-size: 10px;
-      color: #333;
-      border: 1px solid transparent;
-    }
-
-    .w7-paint-colors-section {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .w7-paint-color-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 2px 4px;
-      border: 1px solid transparent;
-      border-radius: 2px;
-      cursor: pointer;
-      font-size: 9.5px;
-    }
-
-    .w7-paint-color-box.active {
-      background: #e5f1fb;
-      border-color: #70c0e7;
-    }
-
-    .w7-paint-color-preview {
-      width: 20px;
-      height: 20px;
-      border: 1px solid #777;
-      border-radius: 1px;
-      box-shadow: inset 0 0 1px #000;
-      margin-bottom: 2px;
-    }
-
-    .w7-paint-palette-grid {
-      display: grid;
-      grid-template-columns: repeat(10, 14px);
-      grid-template-rows: repeat(2, 14px);
-      gap: 2px;
-      background: #fff;
-      border: 1px solid #abadb3;
-      padding: 3px;
-      border-radius: 2px;
-    }
-
-    .w7-color-dot {
-      width: 14px;
-      height: 14px;
-      border: 1px solid #999;
-      box-sizing: border-box;
-      cursor: pointer;
-    }
-
-    .w7-color-dot:hover {
-      outline: 1px solid #0078d7;
-    }
-
-    /* Paint Canvas Workspace */
-    .w7-paint-workspace {
-      flex: 1;
-      background: #d6dde5;
-      overflow: hidden;
-      padding: 6px 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-sizing: border-box;
-      position: relative;
-    }
-
-    .w7-paint-canvas-wrapper {
-      background: #ffffff;
-      box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.28);
-      position: relative;
-      max-width: 100%;
-      display: inline-flex;
-      border: 1px solid #bbb;
-    }
-
-    /* Fixed, strictly unselectable showcase image */
-    .w7-paint-canvas-img {
-      max-width: 100%;
-      height: auto;
-      object-fit: contain;
-      display: block;
-      user-select: none;
-      -webkit-user-select: none;
-      -moz-user-select: none;
-      -ms-user-select: none;
-      pointer-events: none;
-      -webkit-user-drag: none;
-      -webkit-touch-callout: none;
-    }
-
-    /* Authentic tiny corner resize handle */
-    .w7-paint-resize-handle {
-      position: absolute;
-      right: -4px;
-      bottom: -4px;
-      width: 4px;
-      height: 4px;
-      background: #ffffff;
-      border: 1px solid #333;
-      pointer-events: none;
-    }
-
-    /* Status Bar */
-    .w7-paint-status-bar {
-      background: #f0f0f0;
-      border-top: 1px solid #d4d4d4;
-      padding: 2px 10px;
-      font-size: 11px;
-      color: #555;
-      display: flex;
-      align-items: center;
-      height: 20px;
-      flex-shrink: 0;
-      user-select: none;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image: url("https://raw.githubusercontent.com/pgbito/pgbito.github.io/refs/heads/main/js/bak.jpg");
-      background-size: cover;
-      background-position: center;
-      opacity: 0;
-      transition: opacity 0.8s ease;
-    }
-
-    /* estado "after" */
-    body.active::before {
-      opacity: 1;
     }
 
     /* === responsive móvil/tablet === */
@@ -1242,8 +955,7 @@
 
     /* === taskbar win7 === */
     #taskbar {
-      display: none;
-      /* Oculto hasta que esté activo */
+      display: flex;
       position: fixed;
       bottom: 0;
       left: 0;
@@ -1257,10 +969,6 @@
       z-index: 999999;
       align-items: center;
       justify-content: space-between;
-    }
-
-    body.active #taskbar {
-      display: flex;
     }
 
     .start-button {
@@ -1388,6 +1096,569 @@
       background: rgba(255, 255, 255, 0.25);
       box-shadow: inset 1px 0 3px rgba(255, 255, 255, 0.5);
     }
+
+    /* === Desktop Icons === */
+    #desktop-icons {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 10;
+      pointer-events: auto;
+    }
+
+    .desktop-icon {
+      width: 82px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .desktop-icon:hover {
+      background: rgba(255, 255, 255, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+    }
+
+    .desktop-icon.selected {
+      background: rgba(119, 180, 235, 0.35);
+      border: 1px solid rgba(119, 180, 235, 0.8);
+      box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.4);
+    }
+
+    .desktop-icon-img {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+    }
+
+    .desktop-icon-label {
+      color: #ffffff;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      font-size: 11.5px;
+      line-height: 1.25;
+      word-break: break-word;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 6px rgba(0, 0, 0, 0.7);
+    }
+
+    /* === Windows 7 Explorer Styling === */
+    .w7-explorer-app {
+      background: #ffffff;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #1e293b;
+    }
+
+    .w7-explorer-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: linear-gradient(to bottom, #f2f5f9 0%, #e2e8f0 100%);
+      border-bottom: 1px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .w7-nav-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid #94a3b8;
+      background: linear-gradient(to bottom, #ffffff 0%, #e2e8f0 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      color: #334155;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      transition: all 0.1s;
+    }
+
+    .w7-nav-btn:hover {
+      background: #3b82f6;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+
+    .w7-explorer-address {
+      flex: 1;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      background: #ffffff;
+      border: 1px solid #94a3b8;
+      border-radius: 2px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+      font-size: 11.5px;
+      color: #1e293b;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .w7-address-path {
+      font-weight: 500;
+    }
+
+    .w7-explorer-search {
+      width: 160px;
+      flex-shrink: 0;
+    }
+
+    .w7-search-input {
+      width: 100%;
+      height: 24px;
+      padding: 2px 8px;
+      box-sizing: border-box;
+      border: 1px solid #94a3b8;
+      border-radius: 2px;
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    .w7-search-input:focus {
+      border-color: #2563eb;
+    }
+
+    .w7-explorer-command-strip {
+      display: flex;
+      gap: 12px;
+      padding: 3px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: #475569;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .w7-cmd-item {
+      cursor: pointer;
+      padding: 2px 4px;
+      border-radius: 2px;
+    }
+
+    .w7-cmd-item:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .w7-explorer-body {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .w7-explorer-sidebar {
+      width: 150px;
+      min-width: 150px;
+      background-color: #f8fafc;
+      background-image: radial-gradient(rgba(37, 99, 235, 0.07) 1px, transparent 0);
+      background-size: 3px 3px;
+      border-right: 1px solid #e2e8f0;
+      padding: 8px 6px;
+      overflow-y: auto;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .w7-sidebar-section {
+      margin-bottom: 12px;
+    }
+
+    .w7-sidebar-heading {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 4px;
+      padding: 2px 6px;
+      letter-spacing: 0.3px;
+    }
+
+    .w7-sidebar-item {
+      padding: 4px 8px;
+      font-size: 11.5px;
+      color: #334155;
+      border-radius: 3px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.12s;
+    }
+
+    .w7-sidebar-item:hover {
+      background: #e0f2fe;
+      color: #0284c7;
+    }
+
+    .w7-sidebar-item.active {
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .w7-explorer-grid {
+      flex: 1;
+      padding: 14px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(95px, 1fr));
+      grid-auto-rows: max-content;
+      gap: 12px;
+      align-content: flex-start;
+      background: #ffffff;
+      background-image: radial-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 0);
+      background-size: 4px 4px;
+    }
+
+    .w7-explorer-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 6px 4px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.12s;
+    }
+
+    .w7-explorer-item:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .w7-explorer-item.selected {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      box-shadow: 0 1px 3px rgba(14, 165, 233, 0.2);
+    }
+
+    .w7-item-icon-box {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .w7-item-thumb {
+      width: 46px;
+      height: 46px;
+      object-fit: cover;
+      border-radius: 3px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .w7-item-label {
+      font-size: 11.5px;
+      color: #0f172a;
+      line-height: 1.25;
+      word-break: break-word;
+      max-width: 100%;
+      font-weight: 500;
+    }
+
+    .w7-item-sub {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9.5px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .w7-explorer-empty {
+      grid-column: 1 / -1;
+      color: #94a3b8;
+      font-style: italic;
+      font-size: 12.5px;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .w7-explorer-status {
+      padding: 3px 10px;
+      background: #f1f5f9;
+      border-top: 1px solid #e2e8f0;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      color: #64748b;
+      flex-shrink: 0;
+    }
+
+    /* === Windows Photo Viewer Styling === */
+    .w7-photo-viewer {
+      background: #111827;
+      color: #f8fafc;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .w7-photo-menu {
+      display: flex;
+      gap: 12px;
+      padding: 3px 10px;
+      background: #1f2937;
+      border-bottom: 1px solid #374151;
+      font-size: 11.5px;
+      color: #d1d5db;
+      flex-shrink: 0;
+    }
+
+    .w7-photo-menu-item {
+      cursor: pointer;
+    }
+    .w7-photo-menu-item:hover {
+      color: #ffffff;
+    }
+
+    .w7-photo-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      background-color: #0f172a;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0);
+      background-size: 6px 6px;
+    }
+
+    .w7-photo-img {
+      max-width: 90%;
+      max-height: 90%;
+      object-fit: contain;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+      transition: transform 0.2s ease-out;
+      user-select: none;
+    }
+
+    .w7-photo-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(to bottom, #1f2937 0%, #111827 100%);
+      border-top: 1px solid #374151;
+      flex-shrink: 0;
+    }
+
+    .w7-photo-tool-btn {
+      min-width: 34px;
+      height: 30px;
+      border-radius: 4px;
+      border: 1px solid #4b5563;
+      background: linear-gradient(to bottom, #374151 0%, #1f2937 100%);
+      color: #f3f4f6;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      transition: all 0.1s;
+    }
+
+    .w7-photo-tool-btn:hover {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+    }
+
+    /* === Notepad / WordPad Styling === */
+    .w7-notepad-app {
+      background: #ffffff;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: #111827;
+    }
+
+    .w7-notepad-menu {
+      display: flex;
+      gap: 12px;
+      padding: 2px 8px;
+      background: #f7f7f7;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 11.5px;
+      color: #334155;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .w7-notepad-menu-item {
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .w7-notepad-menu-item:hover {
+      background: #e2e8f0;
+    }
+
+    .w7-notepad-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 10px;
+      background: #f1f5f9;
+      border-bottom: 1px solid #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    .w7-notepad-file-tag {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: #2563eb;
+    }
+
+    .w7-notepad-toggle-btn {
+      padding: 3px 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 3px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #1e293b;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .w7-notepad-toggle-btn:hover {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .w7-notepad-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      box-sizing: border-box;
+      background: #ffffff;
+      background-image: radial-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 0);
+      background-size: 4px 4px;
+    }
+
+    .w7-notepad-formatted {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #1e293b;
+    }
+
+    .w7-notepad-h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6em;
+      font-weight: 700;
+      color: #0f172a;
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 4px;
+      margin: 0 0 12px 0;
+    }
+
+    .w7-notepad-h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.3em;
+      font-weight: 700;
+      color: #1e40af;
+      margin: 16px 0 8px 0;
+    }
+
+    .w7-notepad-h3 {
+      font-size: 1.1em;
+      font-weight: 600;
+      color: #334155;
+      margin: 12px 0 6px 0;
+    }
+
+    .w7-notepad-p {
+      margin: 0 0 10px 0;
+    }
+
+    .w7-notepad-li {
+      margin: 4px 0 4px 18px;
+    }
+
+    .w7-notepad-hr {
+      border: none;
+      border-top: 1px dashed #cbd5e1;
+      margin: 16px 0;
+    }
+
+    .w7-notepad-link {
+      color: #2563eb;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    .w7-notepad-link:hover {
+      color: #db2777;
+    }
+
+    .w7-notepad-code-block {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: 'IBM Plex Mono', monospace;
+      padding: 10px 14px;
+      border-radius: 4px;
+      font-size: 12px;
+      overflow-x: auto;
+      margin: 10px 0;
+      border: 1px solid #1e293b;
+    }
+
+    .w7-notepad-inline-code {
+      font-family: 'IBM Plex Mono', monospace;
+      background: #f1f5f9;
+      color: #db2777;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 0.9em;
+      border: 1px solid #e2e8f0;
+    }
+
+    .w7-notepad-raw {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: 'IBM Plex Mono', Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #0f172a;
+      background: transparent;
+      display: none;
+    }
+
+    .w7-notepad-status {
+      display: flex;
+      justify-content: flex-end;
+      gap: 16px;
+      padding: 2px 10px;
+      background: #f1f5f9;
+      border-top: 1px solid #e2e8f0;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      color: #64748b;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 
@@ -1405,6 +1676,12 @@
       <div class="taskbar-icon active" onclick="if(window.about_window1) window.about_window1()">
         <img src="/js/default.png" alt="Pgbito">
       </div>
+      <div class="taskbar-icon" onclick="if(window.open_explorer_window) window.open_explorer_window('proyectos');" title="Explorador de Windows">
+        <svg width="24" height="24" viewBox="0 0 48 48" fill="none">
+          <path d="M4 10C4 7.79 5.79 6 8 6H18.6C19.6 6 20.7 6.4 21.4 7.2L24.8 10.6C25.6 11.3 26.6 11.8 27.7 11.8H40C42.2 11.8 44 13.5 44 15.8V38C44 40.2 42.2 42 40 42H8C5.8 42 4 40.2 4 38V10Z" fill="#ffca28"/>
+          <path d="M6 18H42V38C42 39.1 41.1 40 40 40H8C6.9 40 6 39.1 6 38V18Z" fill="#ffe082"/>
+        </svg>
+      </div>
       <div class="taskbar-icon" onclick="window.open('https://open.spotify.com/user/pw1ipgszl58ix09fb4b3ufcma?si=a4b986e859854487','_blank')">
         <svg xmlns="http://www.w3.org/2000/svg" style="width: 24px; height: 24px;" viewBox="0 0 496 512">
           <path fill="#1ed760" d="M248 8C111.1 8 0 119.1 0 256s111.1 248 248 248 248-111.1 248-248S384.9 8 248 8Z" />
@@ -1415,11 +1692,6 @@
       <div class="taskbar-icon" onclick="if(window.lastfm_window) window.lastfm_window(); else window.open('https://last.fm/pgbito','_blank');">
         <img src="https://www.last.fm/static/images/favicon.702b239b6194.ico" style="width: 24px; height: 24px;"
           alt="Lastfm">
-      </div>
-      <div class="taskbar-icon" onclick="if(window.paint_window) window.paint_window();" title="Paint">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="#e67e22">
-          <path d="M12 2C6.49 2 2 6.49 2 12s4.49 10 10 10c1.38 0 2.5-1.12 2.5-2.5 0-.61-.23-1.21-.64-1.67-.08-.1-.13-.21-.13-.33 0-.28.22-.5.5-.5H16c3.31 0 6-2.69 6-6 0-4.96-4.49-9-10-9zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 8 6.5 8 8 8.67 8 9.5 7.33 11 6.5 11zm3-4c-.83 0-1.5-.67-1.5-1.5S8.67 4 9.5 4s1.5.67 1.5 1.5S10.33 7 9.5 7zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 4 14.5 4s1.5.67 1.5 1.5S15.33 7 14.5 7zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 8 17.5 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
-        </svg>
       </div>
       <div class="taskbar-icon" onclick="if(window.wmp_radio) window.wmp_radio();" title="Windows Media Player - Radio Y2K">
         <svg width="22" height="22" viewBox="0 0 48 48">
@@ -1526,21 +1798,6 @@
       document.getElementById("mobile-detect-win").style.display = "block";
     }
 
-    // recentrar el icono de pgbito y ventanas abiertas al cambiar tamaño
-    function recentrarIcono() {
-      // esperar un frame pa que el browser actualice innerWidth/innerHeight
-      requestAnimationFrame(() => {
-        const cx = window.innerWidth / 2;
-        const cy = window.innerHeight / 2;
-        // buscar el ProfilePicture por su id (win-pgbito)
-        const iconEl = document.getElementById('win-pgbito ');
-        if (iconEl) {
-          iconEl.style.left = cx + 'px';
-          iconEl.style.top = cy + 'px';
-        }
-      });
-    }
-
     // entrar en landscape + fullscreen
     async function enterMobileMode() {
       document.getElementById("mobile-detect-win").style.display = "none";
@@ -1559,12 +1816,7 @@
       } catch (e) {
         console.warn("orientation lock no disponible:", e);
       }
-      // esperar a que la orientacion y el fullscreen terminen de acomodarse
-      setTimeout(recentrarIcono, 300);
     }
-
-    // tambien recentrar si cambia el tamaño de ventana en general
-    window.addEventListener('resize', recentrarIcono);
 
     // si salen de fullscreen, volver a mostrar la ventanita
     document.addEventListener("fullscreenchange", function () {

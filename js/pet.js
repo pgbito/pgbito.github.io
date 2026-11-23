@@ -16,24 +16,27 @@ const petStyles = `
         position: absolute;
         top: 0;
         left: 0;
-        transition: transform 0.5s ease-in-out;
-        transform: rotateY(0deg);
-        transform-style: preserve-3d;
+        will-change: transform;
         pointer-events: auto; /* Catch clicks on sprite */
         cursor: pointer;
         filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.5));
     }
 
-    .sprite.flipped {
-        transform: rotateY(180deg);
+    .sprite .sprite-inner {
+        width: 100%;
+        height: 100%;
+        transition: transform 0.3s ease-in-out;
+        transform: rotateY(0deg);
+        transform-style: preserve-3d;
     }
 
-    body:not(.active) #pet-stage {
-        display: none;
+    .sprite.flipped .sprite-inner {
+        transform: rotateY(180deg);
     }
 
     .speech-bubble {
         position: absolute;
+        will-change: transform;
         width: 200px;
         background: #ffffffe6;
         border: 2px solid #333;
@@ -93,11 +96,14 @@ styleSheet.type = "text/css";
 styleSheet.innerText = petStyles;
 document.head.appendChild(styleSheet);
 
-// insertar HTML
-const stage = document.createElement("div");
-stage.className = "stage";
-stage.id = "pet-stage";
-document.body.appendChild(stage);
+// insertar HTML (compartido si ya existe)
+let stage = document.getElementById("pet-stage");
+if (!stage) {
+    stage = document.createElement("div");
+    stage.className = "stage";
+    stage.id = "pet-stage";
+    document.body.appendChild(stage);
+}
 
 const mew = document.createElement("div");
 mew.id = "mew";
@@ -108,6 +114,8 @@ mew.style.userSelect = "none";
 mew.style.webkitUserSelect = "none";
 mew.style.webkitUserDrag = "none";
 
+const mewInner = document.createElement("div");
+mewInner.className = "sprite-inner";
 const mewImg = document.createElement("img");
 mewImg.src = "js/mew.gif";
 mewImg.id = "mew-img";
@@ -115,13 +123,14 @@ mewImg.style.width = "100%";
 mewImg.style.height = "100%";
 mewImg.style.pointerEvents = "none";
 mewImg.draggable = false;
-mew.appendChild(mewImg);
+mewInner.appendChild(mewImg);
+mew.appendChild(mewInner);
 
 stage.appendChild(mew);
 
 const bubble = document.createElement("div");
 bubble.className = "speech-bubble";
-bubble.id = "pet-bubble";
+bubble.id = "mew-bubble";
 stage.appendChild(bubble); // globo de texto en el stage
 
 const spriteWidth = 100;
@@ -166,6 +175,8 @@ let state = "WANDERING"; //
 let sitCooldown = 0; // evitar quese vuelta a sentar
 let sitTimer = 0; // tiempo en el que se sienta
 let currentWindowElement = null; // The window we are sitting on
+let windowOffsetX = 0;
+let collisionCheckTimer = 0;
 let snorlax_url = "https://img.pokemondb.net/sprites/black-white/anim/normal/snorlax.gif"
 
 const phrases = [
@@ -315,30 +326,40 @@ function gameLoop() {
     }
 
     if (state === "WANDERING" && sitCooldown === 0) {
-        const winInfo = checkWindowCollisions();
-        if (winInfo) {
-            state = "ON_WINDOW";
-            currentWindowElement = winInfo.element;
+        collisionCheckTimer--;
+        if (collisionCheckTimer <= 0) {
+            collisionCheckTimer = 10; // Check collisions every ~160ms instead of every frame
+            const winInfo = checkWindowCollisions();
+            if (winInfo) {
+                state = "ON_WINDOW";
+                currentWindowElement = winInfo.element;
 
-            // Adjust sprite for seated
-            mewImg.src = "js/seated.png";
-            mew.style.width = "180px"; // Make it slightly larger to compensate for empty padding
-            mew.style.height = "180px"; // Fix squash
+                // Adjust sprite for seated
+                mewImg.src = "js/seated.png";
+                mew.style.width = "180px";
+                mew.style.height = "180px";
 
-            // Snap to title bar
-            const titleRect = winInfo.element.querySelector('.title-bar').getBoundingClientRect();
-            // Align feet to the bottom of the title bar
-            const sitSpriteHeight = 180;
-            y = titleRect.bottom - sitSpriteHeight;
+                // Snap to title bar & record relative offset
+                const titleBar = winInfo.element.querySelector('.title-bar');
+                const titleRect = titleBar ? titleBar.getBoundingClientRect() : null;
+                const sitSpriteHeight = 180;
+                if (titleRect) {
+                    windowOffsetX = Math.max(10, Math.min(titleRect.width - spriteWidth - 10, (x + spriteWidth / 2) - titleRect.left));
+                    x = titleRect.left + windowOffsetX;
+                    y = titleRect.bottom - sitSpriteHeight;
+                } else {
+                    y = winInfo.rect.bottom - sitSpriteHeight;
+                }
 
-            // Hablar al sentarse el 30% de las veces
-            if (Math.random() < 0.3) {
-                const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
-                showBubble(randomPhrase);
+                // Hablar al sentarse el 30% de las veces
+                if (Math.random() < 0.3) {
+                    const randomPhrase = phrases[Math.floor(Math.random() * phrases.length)];
+                    showBubble(randomPhrase);
+                }
+
+                // Set random sit duration (3 to 5 seconds)
+                sitTimer = 60 * (3 + Math.random() * 2);
             }
-
-            // Set random sit duration (3 to 5 seconds) assuming ~60 FPS
-            sitTimer = 60 * (3 + Math.random() * 2);
         }
     }
 
@@ -346,20 +367,18 @@ function gameLoop() {
         sitTimer--;
 
         // Check if window closed or hidden
-        if (!currentWindowElement || currentWindowElement.style.display === 'none') {
+        if (!currentWindowElement || !document.body.contains(currentWindowElement) || currentWindowElement.style.display === 'none') {
             sitTimer = 0;
         } else {
-            // Keep attached to title bar in case it moves
             const titleBar = currentWindowElement.querySelector('.title-bar');
             if (titleBar) {
                 const titleRect = titleBar.getBoundingClientRect();
                 const sitSpriteHeight = 180;
+                // Anclaje al movimiento de la ventana
+                x = titleRect.left + windowOffsetX;
                 y = titleRect.bottom - sitSpriteHeight;
-
-                // Keep X within window bounds
-                const centerX = x + (spriteWidth / 2);
-                if (centerX < titleRect.left) x = titleRect.left - (spriteWidth / 2);
-                if (centerX > titleRect.right) x = titleRect.right - (spriteWidth / 2);
+            } else {
+                sitTimer = 0;
             }
         }
 
@@ -420,8 +439,7 @@ function gameLoop() {
         if (!usingKeyboard) pickNewWanderDirection();
     }
 
-    mew.style.left = x + "px";
-    mew.style.top = y + "px";
+    mew.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
 
     // Posicionar globo de texto dinámicamente
     if (bubble.style.opacity == 1) {
@@ -451,8 +469,7 @@ function gameLoop() {
         if (tailPos > bubbleWidth - 20) tailPos = bubbleWidth - 20;
 
         bubble.style.setProperty('--tail-pos', tailPos + 'px');
-        bubble.style.left = bX + "px";
-        bubble.style.top = bY + "px";
+        bubble.style.transform = `translate3d(${Math.round(bX)}px, ${Math.round(bY)}px, 0)`;
     }
 
     requestAnimationFrame(gameLoop);

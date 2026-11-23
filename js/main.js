@@ -1,12 +1,12 @@
 import {
   App,
   ErrorWindow,
-  LoadingText,
   Window,
-  ProfilePicture,
   Html as e,
   getcenter,
 } from "./windower.js";
+import { fileSystem } from "./filesystem.js";
+import { openExplorerWindow } from "./explorer-window.js";
 
 const doc = document.getElementById("screen");
 const winframe =
@@ -14,32 +14,6 @@ const winframe =
 // === CONFIGURACIÓN ===
 const LASTFM_API_KEY = "fe91cc33c93ea3c390251067966de1ba";
 const LASTFM_USER = "pgbito";
-
-class SoundBoard {
-  preload_audio(url) {
-    let _ = new Audio(url);
-
-    _.preload = "auto";
-    _.volume = 0;
-    _.play()
-      .catch((e) => {
-        console.error(e);
-      })
-      .finally(() => {
-        _.volume = 1;
-      });
-    return _;
-  }
-  constructor() {
-    this.loginaudio = this.preload_audio(
-      "https://raw.githubusercontent.com/pgbito/pgbito.github.io/refs/heads/main/js/startup7-48k-mono.mp3",
-    );
-    /*this.erroraudio = this.preload_audio(
-      "https://www.myinstants.com/media/sounds/erro-win-7_3OFHeWK.mp3",
-    );*/
-  }
-}
-const sb = new SoundBoard();
 
 window.byid = document.getElementById;
 
@@ -229,13 +203,12 @@ window.about_window1 = function () {
     ? Math.min(screenW - 20, 520)
     : Math.min(760, Math.floor(screenW * 0.74));
 
-  // Position down and to the right so Paint stays visible above and to the left
   const pos = mobile
     ? [Math.round(screenW / 2), Math.round(screenH / 2 + 40)]
     : [
-        Math.min(screenW - Math.round(winWidth / 2 + 15), Math.round(screenW * 0.61)),
-        Math.min(screenH - 180, Math.round(screenH * 0.65)),
-      ];
+      Math.min(screenW - Math.round(winWidth / 2 + 15), Math.round(screenW * 0.61)),
+      Math.min(screenH - 180, Math.round(screenH * 0.65)),
+    ];
 
   window.aboutwindow = new Window(doc, "✦ sobre mí", pos, winWidth, 0, [
     new e("div")
@@ -272,6 +245,11 @@ window.about_window1 = function () {
         "acá planeo poner cosas interesantes :p",
       ),
 
+      new e("div").class("about-tags").appendMany(
+
+        new e("span").class("about-tag").text("#ubiquitous"),
+      ),
+
       new e("p").text(
         "página programada por mí con ayuda del framework Win7.CSS",
       ),
@@ -279,11 +257,12 @@ window.about_window1 = function () {
       new e("div").style({ display: "flex", gap: "8px", "flex-wrap": "wrap", "margin-top": "8px" }).appendMany(
         new e("button")
           .class("about-more-btn")
+          .style({ background: "linear-gradient(to bottom, #db2777, #be185d)", "border-color": "#9d174d", color: "#ffffff" })
           .attr({ onclick: "if(window.lastfm_window) window.lastfm_window(); else window.links_window();" })
           .text("Last.fm Scrobbler →"),
         new e("button")
           .class("about-more-btn")
-          .style({ background: "linear-gradient(to bottom, #15803d, #166534)", "border-color": "#14532d" })
+          .style({ background: "linear-gradient(to bottom, #2563eb, #1d4ed8)", "border-color": "#1e40af", color: "#ffffff" })
           .attr({ onclick: "if(window.wmp_radio) window.wmp_radio();" })
           .text("📻 Radio Y2K (WMP)"),
       ),
@@ -291,51 +270,86 @@ window.about_window1 = function () {
   ]);
 };
 
-window.app1win = undefined;
+// Initialize desktop icons and windows
+function setupDesktopIcons() {
+  if (document.getElementById("desktop-icons")) return;
+
+  const container = document.createElement("div");
+  container.id = "desktop-icons";
+  container.className = "unselectable";
+
+  const mobile = window.innerWidth <= 1024 || "ontouchstart" in window;
+
+  const folderIcons = [
+    {
+      id: "proyectos",
+      name: "Proyectos",
+      svg: `<svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M4 10C4 7.79 5.79 6 8 6H18.6C19.6 6 20.7 6.4 21.4 7.2L24.8 10.6C25.6 11.3 26.6 11.8 27.7 11.8H40C42.2 11.8 44 13.5 44 15.8V38C44 40.2 42.2 42 40 42H8C5.8 42 4 40.2 4 38V10Z" fill="url(#f_grad_b)" stroke="#cca033" stroke-width="1.5"/><path d="M6 18H42V38C42 39.1 41.1 40 40 40H8C6.9 40 6 39.1 6 38V18Z" fill="url(#f_grad_f)"/><defs><linearGradient id="f_grad_b" x1="4" y1="6" x2="44" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#fedc6b"/><stop offset="1" stop-color="#e5b326"/></linearGradient><linearGradient id="f_grad_f" x1="6" y1="18" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#fff2aa"/><stop offset="1" stop-color="#f9cb3b"/></linearGradient></defs></svg>`
+    },
+    {
+      id: "galeria",
+      name: "Galería",
+      svg: `<svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M4 10C4 7.79 5.79 6 8 6H18.6C19.6 6 20.7 6.4 21.4 7.2L24.8 10.6C25.6 11.3 26.6 11.8 27.7 11.8H40C42.2 11.8 44 13.5 44 15.8V38C44 40.2 42.2 42 40 42H8C5.8 42 4 40.2 4 38V10Z" fill="url(#f_grad_g)" stroke="#2563eb" stroke-width="1.5"/><path d="M6 18H42V38C42 39.1 41.1 40 40 40H8C6.9 40 6 39.1 6 38V18Z" fill="url(#f_grad_gf)"/><defs><linearGradient id="f_grad_g" x1="4" y1="6" x2="44" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#93c5fd"/><stop offset="1" stop-color="#3b82f6"/></linearGradient><linearGradient id="f_grad_gf" x1="6" y1="18" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#dbeafe"/><stop offset="1" stop-color="#60a5fa"/></linearGradient></defs></svg>`
+    },
+    {
+      id: "documentos",
+      name: "Documentos",
+      svg: `<svg width="48" height="48" viewBox="0 0 48 48" fill="none"><path d="M4 10C4 7.79 5.79 6 8 6H18.6C19.6 6 20.7 6.4 21.4 7.2L24.8 10.6C25.6 11.3 26.6 11.8 27.7 11.8H40C42.2 11.8 44 13.5 44 15.8V38C44 40.2 42.2 42 40 42H8C5.8 42 4 40.2 4 38V10Z" fill="url(#f_grad_d)" stroke="#db2777" stroke-width="1.5"/><path d="M6 18H42V38C42 39.1 41.1 40 40 40H8C6.9 40 6 39.1 6 38V18Z" fill="url(#f_grad_df)"/><defs><linearGradient id="f_grad_d" x1="4" y1="6" x2="44" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#f472b6"/><stop offset="1" stop-color="#db2777"/></linearGradient><linearGradient id="f_grad_df" x1="6" y1="18" x2="42" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#fce7f3"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs></svg>`
+    }
+  ];
+
+  folderIcons.forEach((f) => {
+    const iconEl = document.createElement("div");
+    iconEl.className = "desktop-icon";
+    iconEl.id = `desktop-folder-${f.id}`;
+    iconEl.innerHTML = `
+      <div class="desktop-icon-img">${f.svg}</div>
+      <div class="desktop-icon-label">${f.name}</div>
+    `;
+
+    let lastClick = 0;
+
+    iconEl.addEventListener("click", (evt) => {
+      evt.stopPropagation();
+      const now = Date.now();
+      const isDouble = now - lastClick < 380;
+      lastClick = now;
+
+      document.querySelectorAll(".desktop-icon.selected").forEach((el) => el.classList.remove("selected"));
+      iconEl.classList.add("selected");
+
+      if (isDouble || mobile) {
+        openExplorerWindow(f.id);
+      }
+    });
+
+    iconEl.addEventListener("dblclick", (evt) => {
+      evt.stopPropagation();
+      openExplorerWindow(f.id);
+    });
+
+    container.appendChild(iconEl);
+  });
+
+  document.addEventListener("click", () => {
+    document.querySelectorAll(".desktop-icon.selected").forEach((el) => el.classList.remove("selected"));
+  });
+
+  doc.appendChild(container);
+}
+
+setupDesktopIcons();
 
 setTimeout(() => {
   const tip = new ErrorWindow(doc, "💡 tip", [120, window.innerHeight - 80], 260, 0, [
-    new e("p").text("tocá el usuario :p").style({ margin: "0", 'font-size': '0.95em' }),
+    new e("p").text("podés arrastrar las ventanas :p").style({ margin: "0", 'font-size': '0.95em' }),
   ]);
   setTimeout(() => tip.close(), 4000);
-}, 100);
-window.app1 = new ProfilePicture(
-  doc,
-  "pgbito ",
-  getcenter(),
-  140,
-  140,
-  "/js/default.png",
-  winframe,
-  function (thus) {
-    thus.close();
-    sb.loginaudio.play().catch((e) => {
-      console.error(e);
-    });
-    window.loadingText = new LoadingText(
-      doc,
-      "cargando...",
-      getcenter(),
+}, 400);
 
-      3000,
-      (thas) => {
-        thas.close();
-        window.document.body.classList.toggle("active");
-        // tooltip de drag, aparece abajo a la izquierda y se va solo
-        setTimeout(() => {
-          const tip = new ErrorWindow(doc, "💡 tip", [120, window.innerHeight - 80], 260, 0, [
-            new e("p").text("podés arrastrar las ventanas :p").style({ margin: "0", 'font-size': '0.95em' }),
-          ]);
-          setTimeout(() => tip.close(), 4000);
-        }, 400);
-        setTimeout(() => {
-          if (window.paint_window) window.paint_window();
-        }, 1200);
-        setTimeout(window.about_window1, 1500);
-      },
-    );
-  },
-);
+setTimeout(() => {
+  if (window.about_window1) window.about_window1();
+}, 400);
 window.about_window2 = function () {
   const mobile = window.innerWidth <= 1024 || 'ontouchstart' in window;
 

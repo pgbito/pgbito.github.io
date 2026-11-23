@@ -8,3 +8,5 @@ test.html
 vea zorra.txt
 export.py
 .agents/
+*.bak
+skills-lock.json
