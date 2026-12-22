@@ -340,12 +340,7 @@ function setupDesktopIcons() {
 
 setupDesktopIcons();
 
-setTimeout(() => {
-  const tip = new ErrorWindow(doc, "💡 tip", [120, window.innerHeight - 80], 260, 0, [
-    new e("p").text("podés arrastrar las ventanas :p").style({ margin: "0", 'font-size': '0.95em' }),
-  ]);
-  setTimeout(() => tip.close(), 4000);
-}, 400);
+
 
 setTimeout(() => {
   if (window.about_window1) window.about_window1();
