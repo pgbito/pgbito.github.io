@@ -242,7 +242,7 @@ window.about_window1 = function () {
       new e("h2").class("about-title").text("sobre mí"),
       new e("p").text(
         "hola! soy pablo, tengo 18 años y vivo en costa rica. " +
-        "acá planeo poner cosas interesantes :p",
+        "kinda working on sum coding + aprender a mixear en virtualdj",
       ),
 
       new e("div").class("about-tags").appendMany(
@@ -260,11 +260,7 @@ window.about_window1 = function () {
           .style({ background: "linear-gradient(to bottom, #db2777, #be185d)", "border-color": "#9d174d", color: "#ffffff" })
           .attr({ onclick: "if(window.lastfm_window) window.lastfm_window(); else window.links_window();" })
           .text("Last.fm Scrobbler →"),
-        new e("button")
-          .class("about-more-btn")
-          .style({ background: "linear-gradient(to bottom, #2563eb, #1d4ed8)", "border-color": "#1e40af", color: "#ffffff" })
-          .attr({ onclick: "if(window.wmp_radio) window.wmp_radio();" })
-          .text("📻 Radio Y2K (WMP)"),
+       
       ),
     ),
   ]);
