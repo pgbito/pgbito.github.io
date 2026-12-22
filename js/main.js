@@ -258,8 +258,8 @@ window.about_window1 = function () {
         new e("button")
           .class("about-more-btn")
           .style({ background: "linear-gradient(to bottom, #db2777, #be185d)", "border-color": "#9d174d", color: "#ffffff" })
-          .attr({ onclick: "if(window.lastfm_window) window.lastfm_window(); else window.links_window();" })
-          .text("Last.fm Scrobbler →"),
+          .attr({ onclick: "window.location.assign('https://open.spotify.com/user/pw1ipgszl58ix09fb4b3ufcma');" })
+          .text("spotiplaylists →"),
        
       ),
     ),
